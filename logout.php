@@ -10,6 +10,6 @@ verify_csrf();
 logout_user();
 
 // Жаңа сессия ашып, хабарлама қалдыру
-session_start();
+start_secure_session();
 set_flash('success', 'Сіз жүйеден шықтыңыз.');
 redirect('login.php');

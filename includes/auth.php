@@ -1,13 +1,19 @@
 <?php
 // Сессия, аутентификация және CSRF-қорғаныс
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start([
-        'cookie_httponly' => true,   // JavaScript cookie-ді оқи алмайды
-        'cookie_samesite' => 'Lax',
-        'use_strict_mode' => true,
-    ]);
+function start_secure_session(): void
+{
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start([
+            'cookie_httponly' => true,   // JavaScript cookie-ді оқи алмайды
+            'cookie_samesite' => 'Lax',
+            'cookie_secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', // HTTPS болса, cookie тек HTTPS арқылы
+            'use_strict_mode' => true,
+        ]);
+    }
 }
+
+start_secure_session();
 
 // Жүйеге кірген пайдаланушы (немесе null)
 function current_user(): ?array

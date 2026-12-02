@@ -14,12 +14,18 @@ $stmt->execute([$user['id']]);
 $resume = $stmt->fetch();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Файл тым үлкен болса, PHP форманы түгел босатып тастайды
+    if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        set_flash('error', 'Файл тым үлкен. Ең көбі — 2 МБ.');
+        redirect('resume.php');
+    }
     verify_csrf();
 
     // Delete — резюмені жою
     if (($_POST['action'] ?? '') === 'delete') {
         $stmt = db()->prepare('DELETE FROM resumes WHERE user_id = ?');
         $stmt->execute([$user['id']]);
+        delete_resume_file($resume['file_name'] ?? null);
         set_flash('success', 'Резюме жойылды.');
         redirect('resume.php');
     }
@@ -32,17 +38,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     ];
     $errors = validate_resume($data);
 
+    // Қосымша PDF файлды тексеру
+    $newFile = has_upload('file');
+    if ($newFile && ($fileError = validate_pdf_upload($_FILES['file'])) !== null) {
+        $errors['file'] = $fileError;
+    }
+
+    $oldFile = $resume['file_name'] ?? null;
+    $fileName = $oldFile;
+    $fileOriginal = $resume['file_original'] ?? null;
+    if (!$errors && $newFile) {
+        $fileName = store_resume_pdf($_FILES['file']);
+        $fileOriginal = clean_file_name($_FILES['file']['name']);
+        if ($fileName === null) {
+            $errors['file'] = 'Файл сақталмады, қайталап көріңіз';
+        }
+    } elseif (!$errors && isset($_POST['remove_file'])) {
+        $fileName = $fileOriginal = null;
+    }
+
     if (!$errors) {
         if ($resume) {
             // Update — бар резюмені жаңарту
-            $stmt = db()->prepare('UPDATE resumes SET full_name = ?, position = ?, phone = ?, experience = ? WHERE user_id = ?');
-            $stmt->execute([$data['fullname'], $data['position'], $data['phone'], $data['experience'], $user['id']]);
+            $stmt = db()->prepare('UPDATE resumes SET full_name = ?, position = ?, phone = ?, experience = ?, file_name = ?, file_original = ? WHERE user_id = ?');
+            $stmt->execute([$data['fullname'], $data['position'], $data['phone'], $data['experience'], $fileName, $fileOriginal, $user['id']]);
             set_flash('success', 'Резюме жаңартылды.');
         } else {
             // Create — жаңа резюме қосу
-            $stmt = db()->prepare('INSERT INTO resumes (user_id, full_name, position, phone, experience) VALUES (?, ?, ?, ?, ?)');
-            $stmt->execute([$user['id'], $data['fullname'], $data['position'], $data['phone'], $data['experience']]);
+            $stmt = db()->prepare('INSERT INTO resumes (user_id, full_name, position, phone, experience, file_name, file_original) VALUES (?, ?, ?, ?, ?, ?, ?)');
+            $stmt->execute([$user['id'], $data['fullname'], $data['position'], $data['phone'], $data['experience'], $fileName, $fileOriginal]);
             set_flash('success', 'Резюме сақталды.');
+        }
+        // Ескі файл енді керек емес
+        if ($oldFile !== $fileName) {
+            delete_resume_file($oldFile);
         }
         redirect('profile.php');
     }
@@ -64,7 +93,7 @@ include __DIR__ . '/includes/header.php';
         <div class="message error">Қателерді түзетіңіз</div>
       <?php endif; ?>
 
-      <form action="resume.php" method="post" novalidate>
+      <form action="resume.php" method="post" enctype="multipart/form-data" novalidate>
         <?= csrf_field() ?>
         <div class="form-group">
           <label for="fullname">Аты-жөні</label>
@@ -85,6 +114,15 @@ include __DIR__ . '/includes/header.php';
           <label for="experience">Тәжірибе және дағдылар</label>
           <textarea id="experience" name="experience" rows="5" class="<?= invalid_class($errors, 'experience') ?>" placeholder="Жұмыс тәжірибеңіз бен дағдыларыңыз"><?= e($values['experience']) ?></textarea>
           <p class="error-text"><?= field_error($errors, 'experience') ?></p>
+        </div>
+        <div class="form-group">
+          <label for="file">Резюме файлы (PDF, 2 МБ-қа дейін)</label>
+          <?php if (!empty($resume['file_name'])): ?>
+            <p class="file-current">📎 <a href="download.php"><?= e($resume['file_original']) ?></a></p>
+            <label class="check-label"><input type="checkbox" name="remove_file" value="1"> Файлды алып тастау</label>
+          <?php endif; ?>
+          <input type="file" id="file" name="file" accept="application/pdf,.pdf" class="<?= invalid_class($errors, 'file') ?>">
+          <p class="error-text"><?= field_error($errors, 'file') ?></p>
         </div>
         <button type="submit" class="btn btn-block"><?= $resume ? 'Өзгерістерді сақтау' : 'Резюмені сақтау' ?></button>
       </form>

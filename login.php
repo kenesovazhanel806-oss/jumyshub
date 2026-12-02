@@ -9,6 +9,7 @@ $pageTitle = 'Кіру — JumysHub';
 $activePage = 'login';
 $errors = [];
 $loginFailed = false;
+$loginLocked = false;
 $next = safe_next($_GET['next'] ?? ($_POST['next'] ?? ''));
 
 // Форманы $_POST арқылы өңдеу
@@ -22,19 +23,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     ];
     $errors = validate_login($data);
 
-    if (!$errors) {
+    if (!$errors && login_is_locked($data['email'])) {
+        http_response_code(429);
+        $loginLocked = true;
+    } elseif (!$errors) {
         $stmt = db()->prepare('SELECT id, name, password_hash FROM users WHERE email = ?');
         $stmt->execute([$data['email']]);
         $user = $stmt->fetch();
 
         // password_verify() енгізілген құпиясөзді хэшпен салыстырады
         if ($user && password_verify($data['password'], $user['password_hash'])) {
+            clear_failed_logins($data['email']);
             login_user($user);
             set_flash('success', 'Қош келдіңіз, ' . $user['name'] . '!');
             redirect($next);
         }
 
         // Email немесе құпиясөздің қайсысы қате екенін айтпаймыз (қауіпсіздік үшін)
+        record_failed_login($data['email']);
         $loginFailed = true;
     }
 }
@@ -46,7 +52,9 @@ include __DIR__ . '/includes/header.php';
       <h1>Жүйеге кіру</h1>
       <p class="subtitle">Аккаунтыңызға кіріңіз</p>
 
-      <?php if ($loginFailed): ?>
+      <?php if ($loginLocked): ?>
+        <div class="message error">Тым көп қате әрекет. <?= LOGIN_LOCK_MINUTES ?> минуттан кейін қайталап көріңіз.</div>
+      <?php elseif ($loginFailed): ?>
         <div class="message error">Email немесе құпиясөз қате</div>
       <?php elseif ($errors): ?>
         <div class="message error">Қателерді түзетіңіз</div>

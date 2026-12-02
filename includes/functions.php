@@ -180,6 +180,26 @@ function validate_register($data)
     return $errors;
 }
 
+function validate_review($data)
+{
+    $errors = [];
+    if (filter_var($data['rating'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 5]]) === false) {
+        $errors['rating'] = '1-ден 5-ке дейін баға таңдаңыз';
+    }
+    $length = mb_strlen($data['text']);
+    if ($length < 5 || $length > 1000) {
+        $errors['text'] = 'Пікір 5–1000 таңба болуы керек';
+    }
+    return $errors;
+}
+
+// Бағаны жұлдызшамен көрсету
+function stars($rating)
+{
+    $rating = max(0, min(5, (int) $rating));
+    return str_repeat('★', $rating) . str_repeat('☆', 5 - $rating);
+}
+
 function validate_resume($data)
 {
     $errors = [];

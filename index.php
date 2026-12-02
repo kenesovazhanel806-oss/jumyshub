@@ -37,7 +37,7 @@ include __DIR__ . '/includes/header.php';
         <div class="categories">
           <?php foreach ($categories as $category): ?>
             <a href="catalog.php?category=<?= urlencode($category['name']) ?>" class="category-card">
-              <div class="icon"><?= $category['icon'] ?></div>
+              <div class="icon"><?= e($category['icon']) ?></div>
               <h3><?= e($category['name']) ?></h3>
               <p class="muted"><?= (int) $category['total'] ?> вакансия</p>
             </a>

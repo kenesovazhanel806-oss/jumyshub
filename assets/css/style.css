@@ -896,3 +896,40 @@ a.job-cover {
     flex-wrap: wrap;
   }
 }
+
+/* ===== Пікірлер және файл (14-апта) ===== */
+.reviews {
+  margin-top: 24px;
+}
+
+.reviews h3 {
+  margin: 20px 0 12px;
+}
+
+.stars {
+  color: #c98d42;
+}
+
+.review {
+  border-top: 1px solid var(--border);
+  padding: 12px 0;
+}
+
+.review-text {
+  overflow-wrap: anywhere;
+}
+
+.check-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.check-label input {
+  width: auto;
+}
+
+.file-current {
+  overflow-wrap: anywhere;
+}

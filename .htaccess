@@ -1,0 +1,9 @@
+Options -Indexes
+
+# Git папкасы (код тарихы) браузерден ашылмайды
+RedirectMatch 403 "/\.git"
+
+# Баптау файлдары мен құжаттар браузерден ашылмайды
+<FilesMatch "^(config(\.local)?\.php|README\.md|\..*)$">
+  Require all denied
+</FilesMatch>

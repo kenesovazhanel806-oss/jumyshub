@@ -64,6 +64,9 @@ include __DIR__ . '/includes/header.php';
               <p><strong>Лауазым:</strong> <?= e($resume['position']) ?></p>
               <p><strong>Телефон:</strong> <?= e($resume['phone']) ?></p>
               <p><strong>Тәжірибе:</strong> <?= nl2br(e($resume['experience'])) ?></p>
+              <?php if (!empty($resume['file_name'])): ?>
+                <p><strong>Файл:</strong> 📎 <a href="download.php"><?= e($resume['file_original']) ?></a></p>
+              <?php endif; ?>
             </div>
             <a href="resume.php" class="btn">Резюмені өңдеу</a>
           <?php else: ?>

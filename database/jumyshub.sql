@@ -9,6 +9,8 @@ CREATE DATABASE IF NOT EXISTS jumyshub
 
 USE jumyshub;
 
+DROP TABLE IF EXISTS login_attempts;
+DROP TABLE IF EXISTS reviews;
 DROP TABLE IF EXISTS applications;
 DROP TABLE IF EXISTS resumes;
 DROP TABLE IF EXISTS vacancies;
@@ -69,8 +71,33 @@ CREATE TABLE resumes (
   position   VARCHAR(150) NOT NULL,
   phone      VARCHAR(30)  NOT NULL,
   experience TEXT NOT NULL,
+  file_name     VARCHAR(40)  NULL,  -- сервердегі кездейсоқ атауы
+  file_original VARCHAR(150) NULL,  -- пайдаланушы көретін атауы
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT fk_resumes_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Вакансияға пікірлер: бір адам бір вакансияға бір пікір жазады
+CREATE TABLE reviews (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  vacancy_id INT UNSIGNED NOT NULL,
+  user_id    INT UNSIGNED NOT NULL,
+  rating     TINYINT UNSIGNED NOT NULL,
+  text       VARCHAR(1000) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_reviews_vacancy_user (vacancy_id, user_id),
+  CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5),
+  CONSTRAINT fk_reviews_vacancy FOREIGN KEY (vacancy_id) REFERENCES vacancies(id) ON DELETE CASCADE,
+  CONSTRAINT fk_reviews_user    FOREIGN KEY (user_id)    REFERENCES users(id)     ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Сәтсіз кіру әрекеттері: құпиясөзді көп рет теріп көруден қорғау
+CREATE TABLE login_attempts (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  email      VARCHAR(150) NOT NULL,
+  ip         VARCHAR(45)  NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_attempts_ip_time (ip, created_at)
 ) ENGINE=InnoDB;
 
 -- Өтініштер (резюме ↔ вакансия, көп-көп байланыс)
